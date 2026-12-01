@@ -1,0 +1,194 @@
+================================================================================
+SAHAYAK — STEP-BY-STEP GUIDE TO DEPLOYING ON THE CHROME WEB STORE
+================================================================================
+
+This guide walks you through preparing, securing, packaging, and publishing
+the Sahayak Chrome Side-Panel AI Browser Agent to the Chrome Web Store so
+anyone in the world can install and use it.
+
+--------------------------------------------------------------------------------
+STEP 1: CRITICAL SECURITY CHECK BEFORE PUBLISHING (API KEYS!)
+--------------------------------------------------------------------------------
+NEVER hardcode your personal API keys (Gemini, OpenAI, Anthropic, etc.) inside
+any file of a published Chrome extension!
+Why? Anyone who installs an extension from the Chrome Web Store can inspect
+its downloaded files and extract hardcoded keys within seconds, draining your
+quota or incurring charges on your account.
+
+How Sahayak handles keys safely for public users:
+  Option A (Built-in & Ready Now — BYOK / "Bring Your Own Key"):
+    - Each user installs Sahayak and opens Settings inside the Side Panel.
+    - Users can use Built-in Local Mode for free with zero keys, OR enter up to
+      3 of their own API keys (stored locally in chrome.storage.local on their
+      own device, with automatic failover across Key 1 -> Key 2 -> Key 3).
+  Option B (If you want users to have AI without entering keys):
+    - Host a small backend proxy server (e.g., on Cloudflare Workers, Vercel,
+      or Render) that holds your 3 API keys as server environment secrets,
+      adds rate-limiting/auth per user, and exposes a single endpoint URL that
+      the extension calls.
+
+Verify before zipping:
+  - Open `shared/constants.js` and confirm `apiKey: ''` and `apiKeys: ['', '', '']`.
+  - Confirm no personal keys or `.env` / `config.local.json` files exist inside
+    the extension folder you zip.
+
+--------------------------------------------------------------------------------
+STEP 2: TEST THE EXTENSION LOCALLY IN CHROME FIRST
+--------------------------------------------------------------------------------
+1. Open Google Chrome and navigate to: chrome://extensions
+2. Turn ON "Developer mode" (toggle in the top-right corner).
+3. Click "Load unpacked" and select your `sahayak` folder:
+   c:\Users\MSI-Laptop\Desktop\sahayak
+4. Click the Sahayak icon in the Chrome toolbar (pin it via the puzzle icon).
+5. Test on a regular https:// website:
+   - Click "Sync Screen" and inspect the On-Screen Context drawer.
+   - Test "Summarize & Actions", "Extract Table", "Draft Reply", and
+     "Smart Fill Form".
+   - Confirm Human-in-the-Loop Approval Cards appear and "Preview on Page"
+     highlights elements accurately before running.
+   - Test your 3 API keys in Settings (stored only in your local browser).
+
+--------------------------------------------------------------------------------
+STEP 3: PREPARE REQUIRED CHROME WEB STORE ASSETS
+--------------------------------------------------------------------------------
+Before visiting the Developer Dashboard, prepare these files in a separate
+folder (DO NOT put screenshots inside the extension .zip):
+
+1. Store Icon:
+   - Already included at `assets/icon128.png` (128x128 PNG).
+2. Screenshots (Required: at least 1, recommended 3-5):
+   - Exact size: 1280x800 px OR 640x400 px (PNG or JPEG, no alpha channel).
+   - Tip: Open a clean webpage + Sahayak Side Panel open beside it, take
+     screenshots showing:
+       (a) Page summary + action items
+       (b) Human-in-the-Loop approval card with on-page element highlight
+       (c) Table extraction / CSV export
+       (d) Settings with 3-key failover & Local Mode
+3. Small Promo Tile (Recommended):
+   - 440x280 px PNG/JPEG.
+4. Public Privacy Policy URL (Required because the extension uses storage,
+   scripting, and reads active webpage content):
+   - Host a simple Privacy Policy page (e.g., on GitHub Pages, Notion public
+     page, or your website) stating clearly:
+       * What data is accessed: Active tab DOM text, headings, tables,
+         selected text, and interactive element metadata ONLY when the user
+         invokes Sahayak or has the side panel open.
+       * Where data goes: In Built-in Local Mode, nothing leaves the browser.
+         When the user configures an AI provider key, page context + user prompt
+         are sent directly from the user's browser to the user's chosen AI
+         provider (Google Gemini / OpenAI / Anthropic / Ollama).
+       * Storage: Settings, optional user profile snippet, and API keys are
+         stored strictly locally via chrome.storage.local and are never sold
+         or sent to the developer.
+
+--------------------------------------------------------------------------------
+STEP 4: CREATE A CLEAN .ZIP PACKAGE FOR UPLOAD
+--------------------------------------------------------------------------------
+Only include the runtime extension files in your upload .zip.
+DO NOT include: config.local.json, tests/, scripts/, guide.txt, README.md, package.json, .git/
+
+Files & folders TO INCLUDE in `sahayak-v1.0.0.zip`:
+  - manifest.json
+  - assets/
+  - background/
+  - content/
+  - shared/
+  - sidepanel/
+
+Quick PowerShell command (run from `c:\Users\MSI-Laptop\Desktop\sahayak`):
+  Compress-Archive -Path manifest.json,assets,background,content,shared,sidepanel -DestinationPath ..\sahayak-v1.0.0.zip -Force
+
+Double-check the zip:
+  Open `sahayak-v1.0.0.zip` and verify `manifest.json` is at the ROOT of the
+  archive (not nested inside an extra `sahayak/` subfolder!).
+
+--------------------------------------------------------------------------------
+STEP 5: REGISTER A CHROME WEB STORE DEVELOPER ACCOUNT
+--------------------------------------------------------------------------------
+1. Go to: https://chrome.google.com/webstore/devconsole
+2. Sign in with the Google Account you want to publish under (make sure 2-Step
+   Verification is enabled on this Google Account—Google requires it).
+3. Pay the one-time $5 USD developer registration fee.
+4. Complete your Developer Profile (Developer name, public contact email, and
+   verify your email address in Account settings).
+
+--------------------------------------------------------------------------------
+STEP 6: UPLOAD & FILL OUT THE STORE LISTING
+--------------------------------------------------------------------------------
+1. In the Developer Dashboard, click "+ New Item".
+2. Upload `sahayak-v1.0.0.zip`.
+3. Fill out the **Store listing** tab:
+   - Title: Sahayak — Personal AI Browser Agent
+   - Summary (max 132 chars):
+     Side-panel AI browser agent that summarizes pages, reads on-screen context, answers queries, and acts with human approval.
+   - Detailed description:
+     Explain the key features clearly (Page Summaries & Action Items, On-Screen
+     Context Reading, Draft Replies, Table Extraction to CSV, Smart Form Fill,
+     Human-in-the-Loop Approval with Preview on Page, Built-in Local Mode +
+     BYOK with 3-key automatic failover).
+   - Category: Productivity (or Workflow & Planning)
+   - Language: English
+   - Upload your screenshots & icon.
+
+--------------------------------------------------------------------------------
+STEP 7: FILL OUT THE "PRIVACY PRACTICES" TAB (CRITICAL FOR APPROVAL!)
+--------------------------------------------------------------------------------
+Google reviews permission requests carefully. Use accurate, specific answers:
+
+1. Single Purpose Description:
+   "Sahayak is a side-panel AI browser assistant that reads the active webpage's
+   on-screen context to summarize content, answer user questions, extract
+   tables, and execute user-approved browser actions."
+
+2. Permission Justifications (paste & adapt as needed):
+   - sidePanel:
+     "Displays the Sahayak AI assistant UI in Chrome's native side panel
+     alongside the user's active webpage."
+   - activeTab:
+     "Accesses the active tab when the user interacts with Sahayak to read
+     on-screen text, selection, tables, and interactive elements."
+   - tabs:
+     "Detects tab switches/navigation updates to keep the side panel synced
+     and opens or navigates tabs when the user explicitly approves an action."
+   - scripting:
+     "Injects the DOM context reader and action executor into already-open
+     http/https tabs when the user opens Sahayak without reloading the page."
+   - storage:
+     "Saves user preferences, approval policy, optional profile snippet, and
+     user-provided API keys locally in chrome.storage.local."
+   - host_permissions (http://*/*, https://*/*):
+     "Allows the user-invoked side panel agent to read on-screen webpage
+     context and execute explicitly approved actions (click, type, scroll,
+     select) on any standard website the user is viewing."
+
+3. Data Usage Disclosures:
+   - Check ONLY what applies:
+     * Website content (page text/DOM on the active tab when invoked)
+     * User activity / interactions only inside the side panel
+   - Certify all 3 Limited Use / privacy disclosures honestly (data is not sold,
+     not used for ads/creditworthiness, and only used for the user-facing AI
+     assistant feature).
+   - Enter your hosted Privacy Policy URL.
+
+--------------------------------------------------------------------------------
+STEP 8: SUBMIT FOR REVIEW & PUBLISH
+--------------------------------------------------------------------------------
+1. Click "Save draft", then click "Submit for review".
+2. Choose Publishing visibility:
+   - "Public" (everyone on Chrome Web Store can find & install it), OR
+   - "Unlisted" (only people with the direct link can install it).
+3. Wait for Google's review (typically 1–5 business days for extensions using
+   host_permissions).
+4. If Google emails requesting clarification on a permission or privacy policy,
+   reply via the dashboard / update the requested wording and resubmit.
+5. Once approved, your extension is live with a shareable Chrome Web Store URL!
+
+--------------------------------------------------------------------------------
+STEP 9: HOW TO PUBLISH FUTURE UPDATES
+--------------------------------------------------------------------------------
+1. Increment `"version"` in `manifest.json` (e.g., `"1.0.0"` -> `"1.0.1"`).
+2. Re-run `node --test tests/*.test.js`.
+3. Create a new clean `.zip` (`sahayak-v1.0.1.zip`).
+4. In the Developer Dashboard, open Sahayak -> **Package** -> **Upload new package**
+   and submit for review.
+================================================================================

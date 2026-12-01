@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahayak — Personal AI Browser Agent</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="../assets/icon32.png" alt="Sahayak" class="brand-logo" />
+        <div class="brand-meta">
+          <div class="brand-title-row">
+            <h1>Sahayak</h1>
+            <span id="providerBadge" class="badge badge-provider">Local Mode</span>
+          </div>
+          <p class="brand-subtitle">Personal AI Browser Agent</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="inspectBtn" class="icon-btn" title="Inspect On-Screen Context" aria-label="Inspect On-Screen Context">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+        <button id="clearChatBtn" class="icon-btn" title="Clear Conversation" aria-label="Clear Conversation">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
+        </button>
+        <button id="settingsBtn" class="icon-btn" title="Settings & AI Provider" aria-label="Settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1.02 1.44 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Page Context Bar -->
+    <section class="context-bar" aria-live="polite">
+      <div class="context-status">
+        <span id="contextDot" class="status-dot"></span>
+        <div class="context-text">
+          <div id="contextPageTitle" class="context-title">Reading active tab...</div>
+          <div id="contextPageStats" class="context-stats">Waiting for tab context</div>
+        </div>
+      </div>
+      <button id="refreshContextBtn" class="mini-btn" title="Re-read on-screen context">
+        Sync Screen
+      </button>
+    </section>
+
+    <!-- Quick Action Chips -->
+    <section class="quick-chips" aria-label="Quick Actions">
+      <button class="chip-btn" data-prompt="Summarize this page with key takeaways, deadlines, and next-step action items">Summarize &amp; Actions</button>
+      <button class="chip-btn" data-prompt="Read the message/thread on screen, draft a polite and clear reply, and propose inserting it into any visible reply box without sending it">Draft Reply</button>
+      <button class="chip-btn" data-prompt="Extract the key items, prices, or table currently on this page into a clean Markdown comparison table">Extract Table</button>
+      <button class="chip-btn" data-prompt="Inspect the visible form fields on this page and propose filling them using my profile or sensible defaults for my review">Smart Fill Form</button>
+      <button class="chip-btn" data-prompt="Explain what is currently visible on my screen">Explain Screen</button>
+    </section>
+
+    <!-- Chat & HITL Approval Stream -->
+    <main id="chatStream" class="chat-stream">
+      <div class="welcome-card">
+        <h2>Hi, I'm Sahayak</h2>
+        <p>
+          I read your active browser screen, summarize pages, answer grounded questions, and propose browser actions—always with your <strong>human-in-the-loop approval</strong>.
+        </p>
+        <div class="welcome-tips">
+          <span>Try asking:</span>
+          <ul>
+            <li><em>"Summarize this article in 5 bullets"</em></li>
+            <li><em>"What does the table currently on screen show?"</em></li>
+            <li><em>"Search for TypeScript docs"</em> or <em>"Click Sign In"</em></li>
+          </ul>
+        </div>
+      </div>
+    </main>
+
+    <!-- Live Agent Status / Emergency Stop Bar -->
+    <div id="agentStatusBar" class="agent-status-bar hidden">
+      <div class="agent-status-left">
+        <span class="spinner"></span>
+        <span id="agentStatusText">Thinking...</span>
+      </div>
+      <button id="stopAgentBtn" class="stop-btn">Stop</button>
+    </div>
+
+    <!-- Composer Footer -->
+    <footer class="composer">
+      <div class="composer-box">
+        <textarea
+          id="promptInput"
+          rows="1"
+          placeholder="Ask about this page or give a browser task..."
+          aria-label="Message Sahayak"
+        ></textarea>
+        <button id="sendBtn" class="send-btn" title="Send (Enter)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
+        </button>
+      </div>
+      <div class="composer-hint">
+        <span id="hitlModeLabel">HITL: Ask before every action</span>
+        <span>Enter to send · Shift+Enter newline</span>
+      </div>
+    </footer>
+
+    <!-- Context Inspector Drawer -->
+    <aside id="inspectorDrawer" class="drawer hidden" aria-label="On-Screen Context Inspector">
+      <div class="drawer-header">
+        <h3>On-Screen Context Inspector</h3>
+        <button class="icon-btn close-drawer" data-close="inspectorDrawer" aria-label="Close">&times;</button>
+      </div>
+      <div class="drawer-body">
+        <div class="field-group">
+          <label for="contextScopeSelect">Context Scope Sent to AI</label>
+          <select id="contextScopeSelect">
+            <option value="viewport_and_page">Visible Viewport + Full Page (Recommended)</option>
+            <option value="viewport_only">Visible Viewport Only (Strict On-Screen)</option>
+            <option value="full_page">Full Page Text</option>
+          </select>
+        </div>
+
+        <div id="inspectorMeta" class="inspector-section"></div>
+
+        <div class="inspector-section">
+          <h4>Highlighted Selection</h4>
+          <pre id="inspectorSelection" class="inspector-pre">(none)</pre>
+        </div>
+
+        <div class="inspector-section">
+          <h4>Currently Visible On Screen</h4>
+          <pre id="inspectorVisibleText" class="inspector-pre">(empty)</pre>
+        </div>
+
+        <div class="inspector-section">
+          <h4>Interactive Elements (<span id="inspectorElCount">0</span>)</h4>
+          <div id="inspectorElements" class="inspector-elements"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Settings Drawer -->
+    <aside id="settingsDrawer" class="drawer hidden" aria-label="Sahayak Settings">
+      <div class="drawer-header">
+        <h3>Sahayak Settings</h3>
+        <button class="icon-btn close-drawer" data-close="settingsDrawer" aria-label="Close">&times;</button>
+      </div>
+      <form id="settingsForm" class="drawer-body">
+        <div class="field-group">
+          <label for="providerSelect">AI Provider</label>
+          <select id="providerSelect">
+            <option value="offline">Built-in Local Mode (No API Key)</option>
+            <option value="groq">Groq (Fast AI)</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI / Compatible</option>
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="ollama">Ollama (Local LLM)</option>
+          </select>
+        </div>
+
+        <div class="field-group" id="apiKeyGroup">
+          <label for="apiKeyInput1">API Keys — up to 3 with auto-failover <span class="muted">(stored locally)</span></label>
+          <input id="apiKeyInput1" type="password" placeholder="Key 1 (Primary API key)" autocomplete="off" />
+          <input id="apiKeyInput2" type="password" placeholder="Key 2 (Optional backup / failover key)" autocomplete="off" />
+          <input id="apiKeyInput3" type="password" placeholder="Key 3 (Optional backup / failover key)" autocomplete="off" />
+          <p class="field-help">If Key 1 hits a rate limit or quota error, Sahayak automatically fails over to Key 2 and Key 3.</p>
+        </div>
+
+        <div class="field-group">
+          <label for="modelInput">Model</label>
+          <input id="modelInput" type="text" placeholder="e.g. gemini-2.5-flash" />
+        </div>
+
+        <div class="field-group" id="baseUrlGroup">
+          <label for="baseUrlInput">API Base URL <span class="muted">(optional)</span></label>
+          <input id="baseUrlInput" type="url" placeholder="https://api.openai.com/v1" />
+        </div>
+
+        <div class="field-group">
+          <label for="userProfileInput">Personal Profile &amp; Preferences <span class="muted">(optional, local only)</span></label>
+          <textarea id="userProfileInput" rows="3" placeholder="e.g. Name: Alex Rao, Email: alex@example.com, Role: Product Designer. Prefer concise, friendly replies."></textarea>
+          <p class="field-help">Used when you click Draft Reply or Smart Fill Form so you don't repeat yourself.</p>
+        </div>
+
+        <div class="field-group">
+          <label for="approvalModeSelect">Human-in-the-Loop Approval Policy</label>
+          <select id="approvalModeSelect">
+            <option value="strict">Always ask before every action (Recommended)</option>
+            <option value="auto_low_risk">Auto-run low-risk scroll/wait/highlight only</option>
+          </select>
+          <p class="field-help">Clicks, typing, form submits, and navigation always require explicit approval.</p>
+        </div>
+
+        <div class="field-group">
+          <label for="maxStepsInput">Max Autonomous Steps per Task</label>
+          <input id="maxStepsInput" type="number" min="1" max="15" value="8" />
+        </div>
+
+        <div class="drawer-footer">
+          <button type="submit" class="primary-btn">Save Settings</button>
+          <span id="settingsSavedMsg" class="saved-toast hidden">Saved!</span>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

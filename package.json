@@ -1,0 +1,11 @@
+{
+  "name": "sahayak-chrome-agent",
+  "version": "1.0.0",
+  "description": "Sahayak — A Chrome side-panel personal AI browser agent that summarizes web pages, reads on-screen context, answers queries, and executes browser tasks with human-in-the-loop approval.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "license": "MIT"
+}

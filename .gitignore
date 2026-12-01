@@ -1,0 +1,5 @@
+# Never commit local API keys or build archives
+config.local.json
+*.zip
+node_modules/
+.DS_Store
